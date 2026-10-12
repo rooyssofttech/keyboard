@@ -136,7 +136,48 @@ public class IndicKeyboardService extends InputMethodService implements
     @Override
     public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        resetComposingState(true);
         stopVoiceInput();
+    }
+
+    @Override
+    public void onFinishInput() {
+        super.onFinishInput();
+        resetComposingState(true);
+    }
+
+    @Override
+    public void onUpdateSelection(int oldSelStart, int oldSelEnd,
+                                  int newSelStart, int newSelEnd,
+                                  int candidatesStart, int candidatesEnd) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
+
+        // If composing text is active and the cursor has moved outside the composing region
+        if (composingText.length() > 0) {
+            boolean isSelectionOutsideComposing =
+                    (candidatesStart < 0 || candidatesEnd < 0)
+                    || (newSelStart < candidatesStart || newSelEnd < candidatesStart)
+                    || (newSelStart > candidatesEnd || newSelEnd > candidatesEnd)
+                    || (newSelStart != candidatesEnd && newSelEnd != candidatesEnd);
+
+            if (isSelectionOutsideComposing) {
+                resetComposingState(true);
+            }
+        }
+    }
+
+    private void resetComposingState(boolean finishInEditor) {
+        if (finishInEditor) {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                ic.finishComposingText();
+            }
+        }
+        composingText.setLength(0);
+        currentSuggestions = Collections.emptyList();
+        if (candidateStripView != null) {
+            candidateStripView.setSuggestions(Collections.emptyList());
+        }
     }
 
     @Override
@@ -188,8 +229,7 @@ public class IndicKeyboardService extends InputMethodService implements
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
 
-        composingText.setLength(0);
-        currentSuggestions = Collections.emptyList();
+        resetComposingState(false);
 
         isPasswordField = false;
         if (info != null) {
@@ -310,7 +350,7 @@ public class IndicKeyboardService extends InputMethodService implements
         } else {
             // Punctuation, symbols, numbers commit current composing word first
             if (composingText.length() > 0) {
-                commitComposingText(ic, true);
+                commitComposingText(ic, false);
             }
             ic.commitText(String.valueOf(ch), 1);
             if (candidateStripView != null) {
@@ -326,14 +366,24 @@ public class IndicKeyboardService extends InputMethodService implements
                 ic.setComposingText(composingText.toString(), 1);
                 updateSuggestions();
             } else {
-                ic.setComposingText("", 0);
+                ic.commitText("", 1);
                 currentSuggestions = Collections.emptyList();
                 if (candidateStripView != null) {
                     candidateStripView.setSuggestions(Collections.emptyList());
                 }
             }
         } else {
-            ic.deleteSurroundingText(1, 0);
+            CharSequence selected = ic.getSelectedText(0);
+            if (selected != null && selected.length() > 0) {
+                ic.commitText("", 1);
+                return;
+            }
+            CharSequence before = ic.getTextBeforeCursor(2, 0);
+            if (before != null && before.length() == 2 && Character.isSurrogatePair(before.charAt(0), before.charAt(1))) {
+                ic.deleteSurroundingText(2, 0);
+            } else {
+                ic.deleteSurroundingText(1, 0);
+            }
         }
     }
 
@@ -557,7 +607,7 @@ public class IndicKeyboardService extends InputMethodService implements
     public void onBackspace() {
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
-            ic.deleteSurroundingText(1, 0);
+            handleBackspace(ic);
         }
     }
 
