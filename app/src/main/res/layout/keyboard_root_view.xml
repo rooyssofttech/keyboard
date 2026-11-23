@@ -1,34 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/keyboardRoot"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@color/keyboard_bg"
-    android:orientation="vertical">
+    android:layout_height="wrap_content">
 
-    <!-- Top Candidate / Suggestion Strip with Top-Left HN/EN Language Toggle -->
-    <com.amitbharat.keyboard.ime.CandidateStripView
-        android:id="@+id/candidateStripView"
+    <LinearLayout
+        android:id="@+id/keyboardRoot"
         android:layout_width="match_parent"
-        android:layout_height="44dp" />
+        android:layout_height="wrap_content"
+        android:background="@color/keyboard_bg"
+        android:orientation="vertical">
 
-    <!-- Keyboard Pages Container -->
-    <FrameLayout
-        android:id="@+id/keyboardContainer"
-        android:layout_width="match_parent"
-        android:layout_height="276dp">
-
-        <com.amitbharat.keyboard.ime.SoftKeyboardView
-            android:id="@+id/softKeyboardView"
+        <!-- Top Candidate / Suggestion Strip with Top-Left HN/EN Language Toggle -->
+        <com.amitbharat.keyboard.ime.CandidateStripView
+            android:id="@+id/candidateStripView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="44dp" />
 
-        <com.amitbharat.keyboard.ime.EmojiKeyboardView
-            android:id="@+id/emojiKeyboardView"
+        <!-- Keyboard Pages Container -->
+        <FrameLayout
+            android:id="@+id/keyboardContainer"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="gone" />
+            android:layout_height="276dp">
 
-    </FrameLayout>
+            <com.amitbharat.keyboard.ime.SoftKeyboardView
+                android:id="@+id/softKeyboardView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
-</LinearLayout>
+            <com.amitbharat.keyboard.ime.EmojiKeyboardView
+                android:id="@+id/emojiKeyboardView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+    </LinearLayout>
+
+    <!-- In-Window Floating Key Preview Popup Overlay -->
+    <TextView
+        android:id="@+id/tvKeyPreviewOverlay"
+        android:layout_width="56dp"
+        android:layout_height="62dp"
+        android:background="@drawable/bg_key_popup"
+        android:gravity="center"
+        android:textColor="@color/key_text_color"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:elevation="8dp"
+        android:visibility="gone" />
+
+</FrameLayout>

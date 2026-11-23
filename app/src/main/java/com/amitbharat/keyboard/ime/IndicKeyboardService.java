@@ -90,6 +90,9 @@ public class IndicKeyboardService extends InputMethodService implements
                 }
             };
 
+    private boolean isInternalSelectionUpdate = false;
+    private android.widget.TextView keyPreviewOverlay;
+
     private static IndicKeyboardService activeInstance;
 
     public static IndicKeyboardService getActiveInstance() {
@@ -152,16 +155,16 @@ public class IndicKeyboardService extends InputMethodService implements
                                   int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
 
+        if (isInternalSelectionUpdate) {
+            return;
+        }
+
         // If composing text is active and the cursor has moved outside the composing region
         if (composingText.length() > 0) {
-            boolean isSelectionOutsideComposing =
-                    (candidatesStart < 0 || candidatesEnd < 0)
-                    || (newSelStart < candidatesStart || newSelEnd < candidatesStart)
-                    || (newSelStart > candidatesEnd || newSelEnd > candidatesEnd)
-                    || (newSelStart != candidatesEnd && newSelEnd != candidatesEnd);
-
-            if (isSelectionOutsideComposing) {
-                resetComposingState(true);
+            if (candidatesStart >= 0 && candidatesEnd >= 0) {
+                if (newSelStart < candidatesStart || newSelEnd > candidatesEnd) {
+                    resetComposingState(true);
+                }
             }
         }
     }
@@ -198,6 +201,10 @@ public class IndicKeyboardService extends InputMethodService implements
         softKeyboardView = rootView.findViewById(R.id.softKeyboardView);
         emojiKeyboardView = rootView.findViewById(R.id.emojiKeyboardView);
         keyboardContainer = rootView.findViewById(R.id.keyboardContainer);
+        keyPreviewOverlay = rootView.findViewById(R.id.tvKeyPreviewOverlay);
+        if (softKeyboardView != null && keyPreviewOverlay != null) {
+            softKeyboardView.setPreviewOverlayView(keyPreviewOverlay);
+        }
 
         candidateStripView.setVisibility(preferences.isSuggestionStripEnabled() ? View.VISIBLE : View.GONE);
         updateStripLanguages();
@@ -338,21 +345,27 @@ public class IndicKeyboardService extends InputMethodService implements
 
     private void handleCharacter(char ch, InputConnection ic) {
         if (isPasswordField) {
+            isInternalSelectionUpdate = true;
             ic.commitText(String.valueOf(ch), 1);
+            isInternalSelectionUpdate = false;
             return;
         }
 
         // If it's an alphabetical letter, compose for transliteration or spell suggestion
         if (Character.isLetter(ch)) {
+            isInternalSelectionUpdate = true;
             composingText.append(ch);
             ic.setComposingText(composingText.toString(), 1);
+            isInternalSelectionUpdate = false;
             updateSuggestions();
         } else {
             // Punctuation, symbols, numbers commit current composing word first
             if (composingText.length() > 0) {
                 commitComposingText(ic, false);
             }
+            isInternalSelectionUpdate = true;
             ic.commitText(String.valueOf(ch), 1);
+            isInternalSelectionUpdate = false;
             if (candidateStripView != null) {
                 candidateStripView.setSuggestions(Collections.emptyList());
             }
@@ -361,21 +374,22 @@ public class IndicKeyboardService extends InputMethodService implements
 
     private void handleBackspace(InputConnection ic) {
         if (composingText.length() > 0) {
+            isInternalSelectionUpdate = true;
             composingText.deleteCharAt(composingText.length() - 1);
             if (composingText.length() > 0) {
                 ic.setComposingText(composingText.toString(), 1);
                 updateSuggestions();
             } else {
-                ic.commitText("", 1);
-                currentSuggestions = Collections.emptyList();
-                if (candidateStripView != null) {
-                    candidateStripView.setSuggestions(Collections.emptyList());
-                }
+                ic.finishComposingText();
+                resetComposingState(false);
             }
+            isInternalSelectionUpdate = false;
         } else {
+            isInternalSelectionUpdate = true;
             CharSequence selected = ic.getSelectedText(0);
             if (selected != null && selected.length() > 0) {
                 ic.commitText("", 1);
+                isInternalSelectionUpdate = false;
                 return;
             }
             CharSequence before = ic.getTextBeforeCursor(2, 0);
@@ -384,11 +398,13 @@ public class IndicKeyboardService extends InputMethodService implements
             } else {
                 ic.deleteSurroundingText(1, 0);
             }
+            isInternalSelectionUpdate = false;
         }
     }
 
     private void handleSpace(InputConnection ic) {
         long now = System.currentTimeMillis();
+        isInternalSelectionUpdate = true;
         if (composingText.length() > 0) {
             String typed = composingText.toString();
             String toCommit = typed;
@@ -420,12 +436,14 @@ public class IndicKeyboardService extends InputMethodService implements
                     ic.deleteSurroundingText(1, 0);
                     ic.commitText(". ", 1);
                     lastSpaceTime = 0;
+                    isInternalSelectionUpdate = false;
                     return;
                 }
             }
             ic.commitText(" ", 1);
             lastSpaceTime = now;
         }
+        isInternalSelectionUpdate = false;
     }
 
     private void handleEnter(InputConnection ic) {
@@ -459,12 +477,14 @@ public class IndicKeyboardService extends InputMethodService implements
             }
         }
 
+        isInternalSelectionUpdate = true;
         ic.commitText(appendSpace ? (toCommit + " ") : toCommit, 1);
         composingText.setLength(0);
         currentSuggestions = Collections.emptyList();
         if (candidateStripView != null) {
             candidateStripView.setSuggestions(Collections.emptyList());
         }
+        isInternalSelectionUpdate = false;
     }
 
     private void updateSuggestions() {
@@ -489,12 +509,14 @@ public class IndicKeyboardService extends InputMethodService implements
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
 
+        isInternalSelectionUpdate = true;
         ic.commitText(candidate + " ", 1);
         composingText.setLength(0);
         currentSuggestions = Collections.emptyList();
         if (candidateStripView != null) {
             candidateStripView.setSuggestions(Collections.emptyList());
         }
+        isInternalSelectionUpdate = false;
     }
 
     @Override
@@ -616,6 +638,7 @@ public class IndicKeyboardService extends InputMethodService implements
     }
 
     private void showSoftKeyboard() {
+        if (keyPreviewOverlay != null) keyPreviewOverlay.setVisibility(View.GONE);
         if (emojiKeyboardView != null) emojiKeyboardView.setVisibility(View.GONE);
         boolean showStrip = preferences.isSuggestionStripEnabled();
         if (candidateStripView != null) {
@@ -632,6 +655,7 @@ public class IndicKeyboardService extends InputMethodService implements
     }
 
     private void showEmojiKeyboard() {
+        if (keyPreviewOverlay != null) keyPreviewOverlay.setVisibility(View.GONE);
         if (candidateStripView != null) candidateStripView.setVisibility(View.GONE);
         if (softKeyboardView != null) softKeyboardView.setVisibility(View.GONE);
         if (keyboardContainer != null) {
@@ -675,29 +699,40 @@ public class IndicKeyboardService extends InputMethodService implements
     }
 
     private SpeechRecognizer resolveSpeechRecognizer() {
-        android.content.Context appContext = getApplicationContext();
+        android.content.Context ctx = this;
 
-        // 1. Check system-level default recognition service availability first
+        // 1. Google Speech Recognition from Google App (com.google.android.googlequicksearchbox)
+        ComponentName googleSearchService = new ComponentName(
+                "com.google.android.googlequicksearchbox",
+                "com.google.android.voicesearch.serviceapi.GoogleRecognitionService");
         try {
-            if (SpeechRecognizer.isRecognitionAvailable(appContext)) {
-                SpeechRecognizer recognizer = SpeechRecognizer.createSpeechRecognizer(appContext);
+            getPackageManager().getServiceInfo(googleSearchService, 0);
+            SpeechRecognizer recognizer = SpeechRecognizer.createSpeechRecognizer(ctx, googleSearchService);
+            if (recognizer != null) {
+                android.util.Log.d("IndicKeyboard", "Using GoogleRecognitionService");
+                return recognizer;
+            }
+        } catch (Exception ignored) {}
+
+        // 2. Default System SpeechRecognizer
+        try {
+            if (SpeechRecognizer.isRecognitionAvailable(ctx)) {
+                SpeechRecognizer recognizer = SpeechRecognizer.createSpeechRecognizer(ctx);
                 if (recognizer != null) {
                     android.util.Log.d("IndicKeyboard", "Using default system SpeechRecognizer");
                     return recognizer;
                 }
             }
-        } catch (Exception e) {
-            android.util.Log.w("IndicKeyboard", "Default SpeechRecognizer check failed: " + e.getMessage());
-        }
+        } catch (Exception ignored) {}
 
-        // 2. Check system-configured voice recognition service from Settings
+        // 3. Settings configured recognition service
         try {
             String serviceComponent = android.provider.Settings.Secure.getString(
                     getContentResolver(), "voice_recognition_service");
             if (serviceComponent != null && !serviceComponent.isEmpty()) {
                 ComponentName comp = ComponentName.unflattenFromString(serviceComponent);
                 if (comp != null) {
-                    SpeechRecognizer recognizer = SpeechRecognizer.createSpeechRecognizer(appContext, comp);
+                    SpeechRecognizer recognizer = SpeechRecognizer.createSpeechRecognizer(ctx, comp);
                     if (recognizer != null) {
                         android.util.Log.d("IndicKeyboard", "Using Settings configured speech recognizer: " + serviceComponent);
                         return recognizer;
@@ -705,44 +740,6 @@ public class IndicKeyboardService extends InputMethodService implements
                 }
             }
         } catch (Exception ignored) {}
-
-        // 3. Query installed services implementing RecognitionService
-        try {
-            Intent intent = new Intent(RecognitionService.SERVICE_INTERFACE);
-            List<ResolveInfo> list = getPackageManager().queryIntentServices(intent, 0);
-            if (list != null && !list.isEmpty()) {
-                for (ResolveInfo info : list) {
-                    if (info.serviceInfo != null) {
-                        ComponentName comp = new ComponentName(info.serviceInfo.packageName, info.serviceInfo.name);
-                        try {
-                            SpeechRecognizer recognizer = SpeechRecognizer.createSpeechRecognizer(appContext, comp);
-                            if (recognizer != null) {
-                                android.util.Log.d("IndicKeyboard", "Using queried speech recognizer: " + comp.flattenToShortString());
-                                return recognizer;
-                            }
-                        } catch (Exception ignored) {}
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-
-        // 4. Preferred explicit services for Xiaomi / MIUI / HyperOS and OEM devices
-        ComponentName[] preferredServices = new ComponentName[]{
-                new ComponentName("com.google.android.googlequicksearchbox", "com.google.android.voicesearch.serviceapi.GoogleRecognitionService"),
-                new ComponentName("com.google.android.tts", "com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService"),
-                new ComponentName("com.google.android.googlequicksearchbox", "com.google.android.apps.gsa.speech.service.SpeechRecognitionService")
-        };
-
-        for (ComponentName comp : preferredServices) {
-            try {
-                getPackageManager().getServiceInfo(comp, 0);
-                SpeechRecognizer recognizer = SpeechRecognizer.createSpeechRecognizer(appContext, comp);
-                if (recognizer != null) {
-                    android.util.Log.d("IndicKeyboard", "Using explicit speech recognizer: " + comp.flattenToShortString());
-                    return recognizer;
-                }
-            } catch (Exception ignored) {}
-        }
 
         return null;
     }
@@ -759,6 +756,38 @@ public class IndicKeyboardService extends InputMethodService implements
             if (candidateStripView != null) {
                 candidateStripView.showVoiceStatus("Voice typing unavailable");
             }
+        }
+    }
+
+    private Intent createSpeechIntent(String speechLocale) {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLocale);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLocale);
+        intent.putExtra("android.speech.extra.EXTRA_ADDITIONAL_LANGUAGES", new String[]{speechLocale});
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+        intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        intent.putExtra("android.speech.extra.DICTATION_MODE", true);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500L);
+        return intent;
+    }
+
+    private void restartVoiceListening() {
+        if (!isVoiceListening) return;
+        if (rootView != null) {
+            rootView.postDelayed(() -> {
+                if (isVoiceListening && speechRecognizer != null) {
+                    try {
+                        String speechLocale = getSpeechLocale(currentLanguage);
+                        speechRecognizer.startListening(createSpeechIntent(speechLocale));
+                    } catch (Exception e) {
+                        android.util.Log.w("IndicKeyboard", "Failed to restart speech listening", e);
+                    }
+                }
+            }, 150);
         }
     }
 
@@ -809,6 +838,12 @@ public class IndicKeyboardService extends InputMethodService implements
                 public void onError(int error) {
                     android.util.Log.w("IndicKeyboard", "SpeechRecognizer error code: " + error);
 
+                    // If user paused or no speech was heard momentarily in continuous mode, keep listening
+                    if (isVoiceListening && (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) {
+                        restartVoiceListening();
+                        return;
+                    }
+
                     // If error is client, insufficient permissions or busy on low Android, fallback gracefully to system dialog
                     if (error == SpeechRecognizer.ERROR_CLIENT ||
                             error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ||
@@ -857,15 +892,30 @@ public class IndicKeyboardService extends InputMethodService implements
                             commitSpokenSentence(matches.get(0));
                         }
                     }
-                    stopVoiceListeningState();
+                    if (isVoiceListening) {
+                        restartVoiceListening();
+                    } else {
+                        stopVoiceListeningState();
+                    }
                 }
 
                 @Override
                 public void onPartialResults(Bundle partialResults) {
                     if (partialResults != null) {
                         ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                        if (partial != null && !partial.isEmpty() && candidateStripView != null) {
-                            candidateStripView.showVoiceStatus(partial.get(0));
+                        if (partial != null && !partial.isEmpty()) {
+                            String text = partial.get(0);
+                            if (text != null && !text.isEmpty()) {
+                                if (candidateStripView != null) {
+                                    candidateStripView.showVoiceStatus(text);
+                                }
+                                InputConnection ic = getCurrentInputConnection();
+                                if (ic != null) {
+                                    isInternalSelectionUpdate = true;
+                                    ic.setComposingText(text, 1);
+                                    isInternalSelectionUpdate = false;
+                                }
+                            }
                         }
                     }
                 }
@@ -876,15 +926,7 @@ public class IndicKeyboardService extends InputMethodService implements
             });
 
             String speechLocale = getSpeechLocale(currentLanguage);
-            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLocale);
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLocale);
-            intent.putExtra("android.speech.extra.EXTRA_ADDITIONAL_LANGUAGES", new String[]{speechLocale});
-            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
-            intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
-            intent.putExtra("android.speech.extra.DICTATION_MODE", true);
+            Intent intent = createSpeechIntent(speechLocale);
 
             isVoiceListening = true;
             if (candidateStripView != null) {
@@ -938,10 +980,9 @@ public class IndicKeyboardService extends InputMethodService implements
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
 
-        if (composingText.length() > 0) {
-            ic.commitText(composingText.toString() + " ", 1);
-            composingText.setLength(0);
-        }
+        isInternalSelectionUpdate = true;
+        ic.finishComposingText();
+        composingText.setLength(0);
 
         CharSequence before = ic.getTextBeforeCursor(1, 0);
         StringBuilder sb = new StringBuilder();
@@ -950,6 +991,11 @@ public class IndicKeyboardService extends InputMethodService implements
         }
         sb.append(sentence.trim()).append(" ");
         ic.commitText(sb.toString(), 1);
+        isInternalSelectionUpdate = false;
+
+        if (candidateStripView != null) {
+            candidateStripView.showVoiceStatus(sentence.trim());
+        }
     }
 
     private void stopVoiceInput() {

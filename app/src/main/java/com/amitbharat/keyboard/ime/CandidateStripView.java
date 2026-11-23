@@ -219,9 +219,8 @@ public class CandidateStripView extends FrameLayout {
 
         Context ctx = getContext();
         boolean isNight = (ctx.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        int primaryColor = isNight ? 0xFFFFFFFF : 0xFF111827;
-        int secondaryColor = isNight ? 0xFFD1D5DB : 0xFF4B5563;
-        boolean useWeight = suggestions.size() <= 3;
+        int primaryColor = isNight ? 0xFFFFFFFF : 0xFF0F172A;
+        int secondaryColor = isNight ? 0xFFE2E8F0 : 0xFF334155;
 
         for (int i = 0; i < suggestions.size(); i++) {
             final String word = suggestions.get(i);
@@ -235,30 +234,33 @@ public class CandidateStripView extends FrameLayout {
             // Highlight primary suggestion with crisp contrast and sleek pill
             if (i == 0) {
                 chip.setTextColor(primaryColor);
-                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
                 chip.setTypeface(null, android.graphics.Typeface.BOLD);
                 android.graphics.drawable.GradientDrawable primBg = new android.graphics.drawable.GradientDrawable();
                 primBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
                 primBg.setCornerRadius(dpToPx(16));
                 primBg.setColor(isNight ? 0xFF2A3441 : 0xFFE2E8F0);
-                primBg.setStroke(dpToPx(1), 0xFF3B82F6);
+                primBg.setStroke(dpToPx(2), 0xFF2563EB);
                 chip.setBackground(primBg);
             } else {
                 chip.setTextColor(secondaryColor);
                 chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-                chip.setBackgroundResource(R.drawable.bg_suggestion_chip);
+                android.graphics.drawable.GradientDrawable secBg = new android.graphics.drawable.GradientDrawable();
+                secBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+                secBg.setCornerRadius(dpToPx(16));
+                secBg.setColor(isNight ? 0xFF1E293B : 0xFFF1F5F9);
+                secBg.setStroke(dpToPx(1), isNight ? 0xFF334155 : 0xFFCBD5E1);
+                chip.setBackground(secBg);
             }
 
-            int padH = dpToPx(10);
+            int padH = dpToPx(12);
             int padV = dpToPx(4);
             chip.setPadding(padH, padV, padH, padV);
+            chip.setMinimumWidth(dpToPx(52));
 
-            LinearLayout.LayoutParams lp;
-            if (useWeight) {
-                lp = new LinearLayout.LayoutParams(0, dpToPx(32), 1.0f);
-            } else {
-                lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dpToPx(32));
-            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    dpToPx(34));
             int marginH = dpToPx(3);
             lp.setMargins(marginH, 0, marginH, 0);
             chip.setLayoutParams(lp);
@@ -270,6 +272,11 @@ public class CandidateStripView extends FrameLayout {
             });
 
             layoutSuggestionsContainer.addView(chip);
+        }
+
+        View scroll = findViewById(R.id.scrollSuggestions);
+        if (scroll instanceof android.widget.HorizontalScrollView) {
+            ((android.widget.HorizontalScrollView) scroll).scrollTo(0, 0);
         }
     }
 

@@ -10,9 +10,12 @@ import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
+import android.util.SparseArray;
+import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
@@ -55,13 +58,36 @@ public class SoftKeyboardView extends View {
     private int colorKeyHint;
     private int colorKeyBorder;
 
+    // Pre-cached font baseline offsets for 60/120fps smooth drawing
+    private float baselineOffsetAlpha;
+    private float baselineOffsetSmall;
+    private float baselineOffsetNormal;
+
+    // Pre-cached drawables to avoid allocations and inflating during onDraw
+    private final SparseArray<Drawable> iconCache = new SparseArray<>();
+
     private KeyboardKey activeKey = null;
     private final Handler repeatHandler = new Handler(Looper.getMainLooper());
     private boolean isRepeating = false;
 
-    // Key popup preview
+    // Key popup preview: Primary in-window overlay and secondary PopupWindow fallback
+    private TextView previewOverlayView;
     private PopupWindow popupWindow;
     private TextView popupTextView;
+    private final Handler previewDismissHandler = new Handler(Looper.getMainLooper());
+    private final Runnable previewDismissRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (previewOverlayView != null) {
+                previewOverlayView.setVisibility(View.GONE);
+            }
+            if (popupWindow != null && popupWindow.isShowing()) {
+                try {
+                    popupWindow.dismiss();
+                } catch (Exception ignored) {}
+            }
+        }
+    };
 
     public SoftKeyboardView(Context context) {
         super(context);
@@ -110,27 +136,53 @@ public class SoftKeyboardView extends View {
         paintKeyBorder.setStrokeWidth(1.5f);
         paintKeyBorder.setColor(colorKeyBorder);
 
-        // Init popup preview
+        updateFontMetrics();
+
+        // Init fallback PopupWindow
         popupTextView = new TextView(context);
         popupTextView.setBackgroundResource(R.drawable.bg_key_popup);
         popupTextView.setTextColor(colorKeyText);
         popupTextView.setTextSize(26);
-        popupTextView.setGravity(android.view.Gravity.CENTER);
-        popupWindow = new PopupWindow(popupTextView, dpToPx(56), dpToPx(64));
+        popupTextView.setTypeface(null, android.graphics.Typeface.BOLD);
+        popupTextView.setGravity(Gravity.CENTER);
+        popupWindow = new PopupWindow(popupTextView, dpToPx(56), dpToPx(62));
         popupWindow.setTouchable(false);
+        popupWindow.setClippingEnabled(false);
+        popupWindow.setElevation(dpToPx(8));
 
         buildLayout();
     }
 
+    public void setPreviewOverlayView(TextView overlayView) {
+        this.previewOverlayView = overlayView;
+    }
+
+    private void updateFontMetrics() {
+        if (paintKeyText == null) return;
+
+        paintKeyText.setTextSize(dpToPx(22));
+        Paint.FontMetrics fm = paintKeyText.getFontMetrics();
+        baselineOffsetAlpha = (fm.ascent + fm.descent) / 2f;
+
+        paintKeyText.setTextSize(dpToPx(15));
+        fm = paintKeyText.getFontMetrics();
+        baselineOffsetNormal = (fm.ascent + fm.descent) / 2f;
+
+        paintKeyText.setTextSize(dpToPx(14));
+        fm = paintKeyText.getFontMetrics();
+        baselineOffsetSmall = (fm.ascent + fm.descent) / 2f;
+    }
+
     public void resolveThemeColors() {
         Context ctx = getContext();
-        String theme = preferences.getTheme();
-
         colorKeyBgNormal = ContextCompat.getColor(ctx, R.color.key_bg_normal);
         colorKeyBgAction = ContextCompat.getColor(ctx, R.color.key_bg_action);
         colorKeyText = ContextCompat.getColor(ctx, R.color.key_text_color);
         colorKeyHint = ContextCompat.getColor(ctx, R.color.key_hint_color);
         colorKeyBorder = ContextCompat.getColor(ctx, R.color.key_border);
+
+        // Clear icon cache on theme change
+        iconCache.clear();
 
         // Resolve accent colors dynamically to match host device
         android.util.TypedValue tv = new android.util.TypedValue();
@@ -154,8 +206,22 @@ public class SoftKeyboardView extends View {
             paintKeyBgAccent.setColor(colorKeyBgAccent);
             paintKeyBorder.setColor(colorKeyBorder);
             if (popupTextView != null) popupTextView.setTextColor(colorKeyText);
+            if (previewOverlayView != null) previewOverlayView.setTextColor(colorKeyText);
             invalidate();
         }
+    }
+
+    private Drawable getCachedDrawable(int resId) {
+        if (resId == 0) return null;
+        Drawable d = iconCache.get(resId);
+        if (d == null) {
+            d = ContextCompat.getDrawable(getContext(), resId);
+            if (d != null) {
+                d = d.mutate();
+                iconCache.put(resId, d);
+            }
+        }
+        return d;
     }
 
     public void setOnKeyboardActionListener(OnKeyboardActionListener listener) {
@@ -208,14 +274,14 @@ public class SoftKeyboardView extends View {
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
-        // Height of the soft keyboard keys ~ 280dp (increased for larger, more comfortable keys)
-        int desiredHeight = dpToPx(280);
+        int desiredHeight = dpToPx(276);
         setMeasuredDimension(width, desiredHeight);
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        updateFontMetrics();
         computeKeyPositions();
     }
 
@@ -226,10 +292,10 @@ public class SoftKeyboardView extends View {
 
         int rowCount = keyRows.size();
         float keyGapHorizontal = dpToPx(4);
-        float keyGapVertical = dpToPx(6);
+        float keyGapVertical = dpToPx(5);
         float paddingHorizontal = dpToPx(4);
-        float paddingTop = dpToPx(6);
-        float paddingBottom = dpToPx(6);
+        float paddingTop = dpToPx(5);
+        float paddingBottom = dpToPx(5);
 
         float availableHeight = height - paddingTop - paddingBottom - (keyGapVertical * (rowCount - 1));
         float rowHeight = availableHeight / rowCount;
@@ -261,7 +327,6 @@ public class SoftKeyboardView extends View {
         super.onDraw(canvas);
         float cornerRadius = dpToPx(10);
 
-        paintKeyText.setTextSize(dpToPx(22));
         paintKeyHint.setTextSize(dpToPx(11));
 
         for (List<KeyboardKey> row : keyRows) {
@@ -288,7 +353,7 @@ public class SoftKeyboardView extends View {
 
                 // Draw icon if present
                 if (key.iconResId != 0) {
-                    Drawable icon = ContextCompat.getDrawable(getContext(), key.iconResId);
+                    Drawable icon = getCachedDrawable(key.iconResId);
                     if (icon != null) {
                         int iconColor = key.isAccent ? colorKeyTextAccent : colorKeyText;
                         icon.setTint(iconColor);
@@ -302,17 +367,21 @@ public class SoftKeyboardView extends View {
                     // Draw label text
                     int textColor = key.isAccent ? colorKeyTextAccent : colorKeyText;
                     paintKeyText.setColor(textColor);
+                    float baseline;
                     if (key.code == KeyboardKey.CODE_SPACE) {
                         paintKeyText.setTextSize(dpToPx(14));
+                        baseline = b.centerY() - baselineOffsetSmall;
                     } else if (key.label != null && key.label.length() > 1) {
                         paintKeyText.setTextSize(dpToPx(15));
+                        baseline = b.centerY() - baselineOffsetNormal;
                     } else {
                         paintKeyText.setTextSize(dpToPx(22));
+                        baseline = b.centerY() - baselineOffsetAlpha;
                     }
 
-                    Paint.FontMetrics fm = paintKeyText.getFontMetrics();
-                    float baseline = b.centerY() - (fm.ascent + fm.descent) / 2;
-                    canvas.drawText(key.label, b.centerX(), baseline, paintKeyText);
+                    if (key.label != null) {
+                        canvas.drawText(key.label, b.centerX(), baseline, paintKeyText);
+                    }
                 }
 
                 // Draw secondary hint if present
@@ -362,7 +431,7 @@ public class SoftKeyboardView extends View {
                         activeKey.isPressed = true;
                         showPopupPreview(activeKey);
                     } else {
-                        dismissPopupPreview();
+                        dismissPopupPreview(true);
                     }
                     invalidate();
                 }
@@ -370,7 +439,7 @@ public class SoftKeyboardView extends View {
 
             case MotionEvent.ACTION_UP:
                 stopBackspaceRepeat();
-                dismissPopupPreview();
+                dismissPopupPreview(false); // smoothly fade out or delayed hide
                 if (activeKey != null) {
                     activeKey.isPressed = false;
                     onKeyReleased(activeKey);
@@ -381,7 +450,7 @@ public class SoftKeyboardView extends View {
 
             case MotionEvent.ACTION_CANCEL:
                 stopBackspaceRepeat();
-                dismissPopupPreview();
+                dismissPopupPreview(true);
                 if (activeKey != null) {
                     activeKey.isPressed = false;
                     activeKey = null;
@@ -447,27 +516,93 @@ public class SoftKeyboardView extends View {
 
     private void showPopupPreview(KeyboardKey key) {
         if (!preferences.isPopupEnabled()) return;
-        if (key.code <= 0 && key.label != null && key.label.length() > 1) return; // don't show preview for special action keys
+        // Do not show preview for non-character action keys
+        if (key.code <= 0 && key.label != null && key.label.length() > 1) return;
+        if (key.code == KeyboardKey.CODE_SPACE || key.code == KeyboardKey.CODE_SHIFT
+                || key.code == KeyboardKey.CODE_BACKSPACE || key.code == KeyboardKey.CODE_ENTER
+                || key.code == KeyboardKey.CODE_MODE_NUM || key.code == KeyboardKey.CODE_MODE_ALPHA
+                || key.code == KeyboardKey.CODE_MODE_SYM || key.code == KeyboardKey.CODE_EMOJI
+                || key.code == KeyboardKey.CODE_LANG_SWITCH) {
+            return;
+        }
 
-        popupTextView.setText(key.label);
+        String text = key.label;
+        if (text == null || text.isEmpty()) return;
 
-        int[] location = new int[2];
-        getLocationInWindow(location);
+        previewDismissHandler.removeCallbacks(previewDismissRunnable);
 
-        int posX = (int) (location[0] + key.bounds.centerX() - popupWindow.getWidth() / 2);
-        int posY = (int) (location[1] + key.bounds.top - popupWindow.getHeight() - dpToPx(8));
+        // 1. Primary In-Window Floating Overlay (Fastest, zero-IPC, 100% reliable)
+        if (previewOverlayView != null) {
+            previewOverlayView.setText(text);
+            previewOverlayView.setTextColor(colorKeyText);
 
-        if (!popupWindow.isShowing()) {
-            popupWindow.showAtLocation(this, 0, posX, posY);
-        } else {
-            popupWindow.update(posX, posY, popupWindow.getWidth(), popupWindow.getHeight());
+            int previewW = dpToPx(56);
+            int previewH = dpToPx(62);
+
+            // Compute coordinates relative to parent FrameLayout
+            // SoftKeyboardView is inside keyboardContainer which is below candidateStripView (44dp)
+            int offsetTop = dpToPx(44); // candidateStripView height
+            float rootX = key.bounds.centerX() - previewW / 2f;
+            float rootY = offsetTop + key.bounds.top - previewH - dpToPx(6);
+
+            // Clamp to screen bounds
+            int parentWidth = getWidth();
+            if (parentWidth > 0) {
+                rootX = Math.max(dpToPx(4), Math.min(parentWidth - previewW - dpToPx(4), rootX));
+            }
+            rootY = Math.max(dpToPx(2), rootY);
+
+            ViewGroup.LayoutParams lp = previewOverlayView.getLayoutParams();
+            if (lp != null) {
+                lp.width = previewW;
+                lp.height = previewH;
+                previewOverlayView.setLayoutParams(lp);
+            }
+            previewOverlayView.setX(rootX);
+            previewOverlayView.setY(rootY);
+            previewOverlayView.setVisibility(View.VISIBLE);
+            previewOverlayView.bringToFront();
+            return;
+        }
+
+        // 2. Secondary PopupWindow fallback with correct Gravity
+        if (popupWindow != null && isAttachedToWindow()) {
+            popupTextView.setText(text);
+            popupTextView.setTextColor(colorKeyText);
+
+            int[] location = new int[2];
+            getLocationInWindow(location);
+
+            int posX = (int) (location[0] + key.bounds.centerX() - popupWindow.getWidth() / 2);
+            int posY = (int) (location[1] + key.bounds.top - popupWindow.getHeight() - dpToPx(6));
+            posY = Math.max(dpToPx(2), posY);
+
+            try {
+                if (!popupWindow.isShowing()) {
+                    popupWindow.showAtLocation(this, Gravity.START | Gravity.TOP, posX, posY);
+                } else {
+                    popupWindow.update(posX, posY, popupWindow.getWidth(), popupWindow.getHeight());
+                }
+            } catch (Exception ignored) {}
         }
     }
 
-    private void dismissPopupPreview() {
-        if (popupWindow != null && popupWindow.isShowing()) {
-            popupWindow.dismiss();
+    private void dismissPopupPreview(boolean immediate) {
+        previewDismissHandler.removeCallbacks(previewDismissRunnable);
+        if (immediate) {
+            previewDismissRunnable.run();
+        } else {
+            // Keep preview visible for 90ms after touch release so it is clearly readable
+            previewDismissHandler.postDelayed(previewDismissRunnable, 90);
         }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        stopBackspaceRepeat();
+        dismissPopupPreview(true);
+        iconCache.clear();
     }
 
     private void startBackspaceRepeat() {
