@@ -17,6 +17,45 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
+
+        <!-- System-Proportional Typography (matches device settings scale) -->
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.IndicKeyboard.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.IndicKeyboard.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.IndicKeyboard.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.IndicKeyboard.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.IndicKeyboard.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.IndicKeyboard.BodySmall</item>
+    </style>
+
+    <!-- Typography Styles adhering strictly to device font & compact scale -->
+    <style name="TextAppearance.IndicKeyboard.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="TextAppearance.IndicKeyboard.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="TextAppearance.IndicKeyboard.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="TextAppearance.IndicKeyboard.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="TextAppearance.IndicKeyboard.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="TextAppearance.IndicKeyboard.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">normal</item>
     </style>
 
     <!-- Theme for the Input Method Service Window -->

@@ -142,8 +142,8 @@ public class SoftKeyboardView extends View {
         popupTextView = new TextView(context);
         popupTextView.setBackgroundResource(R.drawable.bg_key_popup);
         popupTextView.setTextColor(colorKeyText);
-        popupTextView.setTextSize(26);
-        popupTextView.setTypeface(null, android.graphics.Typeface.BOLD);
+        popupTextView.setTextSize(24);
+        popupTextView.setTypeface(null, android.graphics.Typeface.NORMAL);
         popupTextView.setGravity(Gravity.CENTER);
         popupWindow = new PopupWindow(popupTextView, dpToPx(56), dpToPx(62));
         popupWindow.setTouchable(false);

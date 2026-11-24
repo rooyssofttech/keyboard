@@ -145,7 +145,7 @@ public class CandidateStripView extends FrameLayout {
         statusView.setSingleLine(true);
         boolean isNight = (ctx.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         statusView.setTextColor(isNight ? 0xFF93C5FD : 0xFF1D4ED8);
-        statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         int padH = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8, ctx.getResources().getDisplayMetrics());
         statusView.setPadding(padH, 0, padH, 0);
         layoutSuggestionsContainer.addView(statusView);
@@ -234,17 +234,17 @@ public class CandidateStripView extends FrameLayout {
             // Highlight primary suggestion with crisp contrast and sleek pill
             if (i == 0) {
                 chip.setTextColor(primaryColor);
-                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-                chip.setTypeface(null, android.graphics.Typeface.BOLD);
+                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                chip.setTypeface(null, android.graphics.Typeface.NORMAL);
                 android.graphics.drawable.GradientDrawable primBg = new android.graphics.drawable.GradientDrawable();
                 primBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
                 primBg.setCornerRadius(dpToPx(16));
                 primBg.setColor(isNight ? 0xFF2A3441 : 0xFFE2E8F0);
-                primBg.setStroke(dpToPx(2), 0xFF2563EB);
+                primBg.setStroke(dpToPx(1), 0xFF2563EB);
                 chip.setBackground(primBg);
             } else {
                 chip.setTextColor(secondaryColor);
-                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                 android.graphics.drawable.GradientDrawable secBg = new android.graphics.drawable.GradientDrawable();
                 secBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
                 secBg.setCornerRadius(dpToPx(16));

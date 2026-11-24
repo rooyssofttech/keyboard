@@ -41,8 +41,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/app_name"
-                android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -85,8 +84,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/developed_by_full"
                         android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textStyle="bold" />
+                        android:textColor="?attr/colorOnSurfaceVariant" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -94,8 +92,7 @@
                         android:layout_marginTop="6dp"
                         android:text="@string/company_name_full"
                         android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textStyle="bold" />
+                        android:textColor="?attr/colorOnSurfaceVariant" />
 
                     <TextView
                         android:id="@+id/tvEmail"
@@ -106,8 +103,7 @@
                         android:paddingVertical="4dp"
                         android:text="Email: rooyssofttech2020@gmail.com"
                         android:textColor="?attr/colorPrimary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:textSize="13.5sp" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

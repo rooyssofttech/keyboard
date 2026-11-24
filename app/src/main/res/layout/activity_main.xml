@@ -76,8 +76,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/app_name"
-                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                            android:textStyle="bold" />
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -107,8 +106,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="@string/setup_title"
                 android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
-                android:textColor="?attr/colorPrimary"
-                android:textStyle="bold" />
+                android:textColor="?attr/colorPrimary" />
 
             <!-- Step 1: Enable Keyboard Card -->
             <com.google.android.material.card.MaterialCardView
@@ -136,8 +134,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/step1_title"
-                            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
-                            android:textStyle="bold" />
+                            android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
                         <ImageView
                             android:id="@+id/ivStep1Done"
@@ -192,8 +189,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/step2_title"
-                            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
-                            android:textStyle="bold" />
+                            android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
                         <ImageView
                             android:id="@+id/ivStep2Done"
@@ -241,8 +237,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Test Keyboard &amp; Voice Input"
-                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                        android:textStyle="bold" />
+                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
@@ -272,8 +267,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="Language Selection"
                 android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
-                android:textColor="?attr/colorPrimary"
-                android:textStyle="bold" />
+                android:textColor="?attr/colorPrimary" />
 
             <!-- Language Selection Card (Up to 2 active languages) -->
             <com.google.android.material.card.MaterialCardView
@@ -301,8 +295,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Active Languages"
-                            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
-                            android:textStyle="bold" />
+                            android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
                         <TextView
                             android:id="@+id/tvLanguageCountBadge"
@@ -315,8 +308,7 @@
                             android:paddingBottom="3dp"
                             android:text="2/2 selected"
                             android:textColor="@color/lang_pill_text"
-                            android:textSize="11.5sp"
-                            android:textStyle="bold" />
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <TextView
@@ -347,8 +339,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="Keys &amp; Layout"
                 android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
-                android:textColor="?attr/colorPrimary"
-                android:textStyle="bold" />
+                android:textColor="?attr/colorPrimary" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -526,8 +517,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="Corrections &amp; Suggestions"
                 android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
-                android:textColor="?attr/colorPrimary"
-                android:textStyle="bold" />
+                android:textColor="?attr/colorPrimary" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -782,8 +772,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="Key Tap &amp; Feedback"
                 android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
-                android:textColor="?attr/colorPrimary"
-                android:textStyle="bold" />
+                android:textColor="?attr/colorPrimary" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"

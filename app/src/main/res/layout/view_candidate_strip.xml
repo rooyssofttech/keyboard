@@ -37,8 +37,7 @@
             android:layout_height="wrap_content"
             android:text="HN"
             android:textColor="@color/lang_pill_text"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
+            android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/tvLangDivider"
@@ -57,7 +56,7 @@
             android:layout_height="wrap_content"
             android:text="EN"
             android:textColor="@color/lang_pill_text"
-            android:textSize="10.5sp"
+            android:textSize="10sp"
             android:alpha="0.7" />
     </LinearLayout>
 
