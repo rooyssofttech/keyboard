@@ -57,6 +57,9 @@ public class IndicKeyboardService extends InputMethodService implements
     private long lastSpaceTime = 0;
     private SpeechRecognizer speechRecognizer;
     private boolean isVoiceListening = false;
+    private boolean hasVoiceComposingText = false;
+    private boolean utteranceCommitted = false;
+    private int voiceSessionId = 0;
     private boolean isPasswordField = false;
 
     private android.content.SharedPreferences sharedPreferences;
@@ -777,10 +780,13 @@ public class IndicKeyboardService extends InputMethodService implements
 
     private void restartVoiceListening() {
         if (!isVoiceListening) return;
+        final int sessionId = voiceSessionId;
         if (rootView != null) {
             rootView.postDelayed(() -> {
-                if (isVoiceListening && speechRecognizer != null) {
+                if (isVoiceListening && speechRecognizer != null && sessionId == voiceSessionId) {
                     try {
+                        utteranceCommitted = false;
+                        hasVoiceComposingText = false;
                         String speechLocale = getSpeechLocale(currentLanguage);
                         speechRecognizer.startListening(createSpeechIntent(speechLocale));
                     } catch (Exception e) {
@@ -794,6 +800,11 @@ public class IndicKeyboardService extends InputMethodService implements
     public void startVoiceInput() {
         stopVoiceInput();
 
+        InputConnection currentIc = getCurrentInputConnection();
+        if (currentIc != null && composingText.length() > 0) {
+            commitComposingText(currentIc, false);
+        }
+
         speechRecognizer = resolveSpeechRecognizer();
         if (speechRecognizer == null) {
             android.util.Log.d("IndicKeyboard", "No speech recognizer found; using system voice fallback");
@@ -801,10 +812,15 @@ public class IndicKeyboardService extends InputMethodService implements
             return;
         }
 
+        final int sessionId = ++voiceSessionId;
+        utteranceCommitted = false;
+        hasVoiceComposingText = false;
+
         try {
             speechRecognizer.setRecognitionListener(new RecognitionListener() {
                 @Override
                 public void onReadyForSpeech(Bundle params) {
+                    if (sessionId != voiceSessionId) return;
                     isVoiceListening = true;
                     if (candidateStripView != null) {
                         candidateStripView.setVoiceListening(true);
@@ -829,6 +845,7 @@ public class IndicKeyboardService extends InputMethodService implements
 
                 @Override
                 public void onEndOfSpeech() {
+                    if (sessionId != voiceSessionId) return;
                     if (candidateStripView != null) {
                         candidateStripView.showVoiceStatus("Processing...");
                     }
@@ -836,7 +853,18 @@ public class IndicKeyboardService extends InputMethodService implements
 
                 @Override
                 public void onError(int error) {
+                    if (sessionId != voiceSessionId) return;
                     android.util.Log.w("IndicKeyboard", "SpeechRecognizer error code: " + error);
+
+                    if (hasVoiceComposingText) {
+                        InputConnection ic = getCurrentInputConnection();
+                        if (ic != null) {
+                            isInternalSelectionUpdate = true;
+                            ic.finishComposingText();
+                            isInternalSelectionUpdate = false;
+                        }
+                        hasVoiceComposingText = false;
+                    }
 
                     // If user paused or no speech was heard momentarily in continuous mode, keep listening
                     if (isVoiceListening && (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) {
@@ -886,6 +914,10 @@ public class IndicKeyboardService extends InputMethodService implements
 
                 @Override
                 public void onResults(Bundle results) {
+                    if (sessionId != voiceSessionId || !isVoiceListening || utteranceCommitted) {
+                        return;
+                    }
+                    utteranceCommitted = true;
                     if (results != null) {
                         ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                         if (matches != null && !matches.isEmpty()) {
@@ -901,6 +933,9 @@ public class IndicKeyboardService extends InputMethodService implements
 
                 @Override
                 public void onPartialResults(Bundle partialResults) {
+                    if (sessionId != voiceSessionId || !isVoiceListening || utteranceCommitted) {
+                        return;
+                    }
                     if (partialResults != null) {
                         ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                         if (partial != null && !partial.isEmpty()) {
@@ -913,6 +948,7 @@ public class IndicKeyboardService extends InputMethodService implements
                                 if (ic != null) {
                                     isInternalSelectionUpdate = true;
                                     ic.setComposingText(text, 1);
+                                    hasVoiceComposingText = true;
                                     isInternalSelectionUpdate = false;
                                 }
                             }
@@ -981,17 +1017,30 @@ public class IndicKeyboardService extends InputMethodService implements
         if (ic == null) return;
 
         isInternalSelectionUpdate = true;
-        ic.finishComposingText();
-        composingText.setLength(0);
+        ic.beginBatchEdit();
+        try {
+            if (hasVoiceComposingText) {
+                // Replace the live partial speech preview instead of committing it before committing the final sentence
+                ic.setComposingText("", 1);
+                hasVoiceComposingText = false;
+            } else if (composingText.length() > 0) {
+                commitComposingText(ic, false);
+            } else {
+                ic.finishComposingText();
+            }
+            composingText.setLength(0);
 
-        CharSequence before = ic.getTextBeforeCursor(1, 0);
-        StringBuilder sb = new StringBuilder();
-        if (before != null && before.length() > 0 && !Character.isWhitespace(before.charAt(before.length() - 1))) {
-            sb.append(" ");
+            CharSequence before = ic.getTextBeforeCursor(1, 0);
+            StringBuilder sb = new StringBuilder();
+            if (before != null && before.length() > 0 && !Character.isWhitespace(before.charAt(before.length() - 1))) {
+                sb.append(" ");
+            }
+            sb.append(sentence.trim()).append(" ");
+            ic.commitText(sb.toString(), 1);
+        } finally {
+            ic.endBatchEdit();
+            isInternalSelectionUpdate = false;
         }
-        sb.append(sentence.trim()).append(" ");
-        ic.commitText(sb.toString(), 1);
-        isInternalSelectionUpdate = false;
 
         if (candidateStripView != null) {
             candidateStripView.showVoiceStatus(sentence.trim());
@@ -999,6 +1048,17 @@ public class IndicKeyboardService extends InputMethodService implements
     }
 
     private void stopVoiceInput() {
+        voiceSessionId++;
+        if (hasVoiceComposingText) {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                isInternalSelectionUpdate = true;
+                ic.finishComposingText();
+                isInternalSelectionUpdate = false;
+            }
+            hasVoiceComposingText = false;
+        }
+        utteranceCommitted = false;
         if (speechRecognizer != null) {
             try {
                 speechRecognizer.stopListening();
