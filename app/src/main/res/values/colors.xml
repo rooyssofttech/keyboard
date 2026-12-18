@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Primary Material 3 Brand Colors -->
-    <color name="md_theme_primary">#0D6EFD</color>
+    <!-- Primary Material 3 Brand Colors (Unified with Gallery) -->
+    <color name="md_theme_primary">#3B50DF</color>
     <color name="md_theme_onPrimary">#FFFFFF</color>
-    <color name="md_theme_primaryContainer">#DCE8FD</color>
-    <color name="md_theme_onPrimaryContainer">#042B66</color>
-    <color name="md_theme_secondary">#595E6B</color>
+    <color name="md_theme_primaryContainer">#DFE0FF</color>
+    <color name="md_theme_onPrimaryContainer">#000B5C</color>
+    <color name="md_theme_secondary">#5C5D72</color>
     <color name="md_theme_onSecondary">#FFFFFF</color>
-    <color name="md_theme_surface">#F8F9FA</color>
-    <color name="md_theme_onSurface">#1A1C1E</color>
-    <color name="md_theme_surfaceVariant">#E2E2E9</color>
-    <color name="md_theme_onSurfaceVariant">#44474E</color>
-    <color name="md_theme_outline">#74777F</color>
-    <color name="md_theme_outlineVariant">#C4C6CF</color>
-    <color name="md_theme_background">#FFFFFF</color>
-    <color name="md_theme_onBackground">#1A1C1E</color>
+    <color name="md_theme_surface">#FDFBFF</color>
+    <color name="md_theme_onSurface">#1A1B1F</color>
+    <color name="md_theme_surfaceVariant">#E8E7F0</color>
+    <color name="md_theme_onSurfaceVariant">#46464F</color>
+    <color name="md_theme_outline">#777680</color>
+    <color name="md_theme_outlineVariant">#C7C5D0</color>
+    <color name="md_theme_background">#FDFBFF</color>
+    <color name="md_theme_onBackground">#1A1B1F</color>
 
     <!-- Success & Alert -->
     <color name="color_success">#198754</color>
@@ -36,8 +36,8 @@
     <color name="suggestion_chip_bg">#FFFFFF</color>
     <color name="suggestion_chip_border">#E2E8F0</color>
     <color name="suggestion_chip_text">#1F2937</color>
-    <color name="suggestion_chip_active_bg">#E0EAFF</color>
-    <color name="suggestion_chip_active_text">#0D6EFD</color>
+    <color name="suggestion_chip_active_bg">#DFE0FF</color>
+    <color name="suggestion_chip_active_text">#3B50DF</color>
 
     <color name="lang_pill_bg">@color/md_theme_primaryContainer</color>
     <color name="lang_pill_text">@color/md_theme_onPrimaryContainer</color>
