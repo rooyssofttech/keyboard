@@ -464,6 +464,18 @@ public class IndicKeyboardService extends InputMethodService implements
         sendKeyChar('\n');
     }
 
+    private String lastCommittedWord = "";
+
+    private void recordCommittedWord(String word) {
+        if (isPasswordField || word == null) return;
+        String clean = word.trim();
+        if (clean.isEmpty()) return;
+        if (!lastCommittedWord.isEmpty()) {
+            com.amitbharat.keyboard.engine.LocalContextAiEngine.recordWord(this, lastCommittedWord, clean);
+        }
+        lastCommittedWord = clean;
+    }
+
     private void commitComposingText(InputConnection ic, boolean appendSpace) {
         if (composingText.length() == 0) return;
 
@@ -482,10 +494,13 @@ public class IndicKeyboardService extends InputMethodService implements
 
         isInternalSelectionUpdate = true;
         ic.commitText(appendSpace ? (toCommit + " ") : toCommit, 1);
+        recordCommittedWord(toCommit);
         composingText.setLength(0);
-        currentSuggestions = Collections.emptyList();
+        currentSuggestions = appendSpace && !isPasswordField && preferences.isWordSuggestionsEnabled()
+                ? com.amitbharat.keyboard.engine.LocalContextAiEngine.predictNextWords(this, lastCommittedWord, currentLanguage)
+                : Collections.emptyList();
         if (candidateStripView != null) {
-            candidateStripView.setSuggestions(Collections.emptyList());
+            candidateStripView.setSuggestions(currentSuggestions);
         }
         isInternalSelectionUpdate = false;
     }
@@ -514,10 +529,13 @@ public class IndicKeyboardService extends InputMethodService implements
 
         isInternalSelectionUpdate = true;
         ic.commitText(candidate + " ", 1);
+        recordCommittedWord(candidate);
         composingText.setLength(0);
-        currentSuggestions = Collections.emptyList();
+        currentSuggestions = !isPasswordField && preferences.isWordSuggestionsEnabled()
+                ? com.amitbharat.keyboard.engine.LocalContextAiEngine.predictNextWords(this, lastCommittedWord, currentLanguage)
+                : Collections.emptyList();
         if (candidateStripView != null) {
-            candidateStripView.setSuggestions(Collections.emptyList());
+            candidateStripView.setSuggestions(currentSuggestions);
         }
         isInternalSelectionUpdate = false;
     }
