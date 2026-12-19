@@ -1031,8 +1031,27 @@ public class IndicKeyboardService extends InputMethodService implements
 
     private void commitSpokenSentence(String sentence) {
         if (sentence == null || sentence.trim().isEmpty()) return;
+        String lower = sentence.trim().toLowerCase(java.util.Locale.ROOT);
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+
+        // Voice commands for direct keyboard control
+        if (lower.equals("switch to hindi") || lower.equals("hindi mode")) {
+            if (!"HN".equalsIgnoreCase(currentLanguage)) toggleLanguage();
+            return;
+        } else if (lower.equals("switch to english") || lower.equals("english mode")) {
+            if (!"EN".equalsIgnoreCase(currentLanguage)) toggleLanguage();
+            return;
+        } else if (lower.equals("backspace") || lower.equals("delete word")) {
+            handleBackspace(ic);
+            return;
+        } else if (lower.equals("clear all") || lower.equals("clear text")) {
+            ic.deleteSurroundingText(500, 500);
+            return;
+        } else if (lower.equals("press enter") || lower.equals("send message")) {
+            handleEnter(ic);
+            return;
+        }
 
         isInternalSelectionUpdate = true;
         ic.beginBatchEdit();
