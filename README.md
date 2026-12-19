@@ -22,6 +22,8 @@ A modern, fast, private, and feature-rich soft keyboard built natively for India
   - Japanese Kaomoji / Text Emoticons (`[^_^]`).
 - **Standard Keyboard Height & Ergonomics**: Perfectly standardized 320dp height with zero layout shifting or jitter when switching between letters and emojis.
 - **Proud Indian Tricolor Branding**: Sleek adaptive launcher icon featuring Kesari Saffron, Pure White with the 24-spoke Ashoka Chakra, and India Green.
+- **100% On-Device Context AI (`LocalContextAiEngine`)**: Privacy-first local bigram next-word learner and predictor stored strictly on-device (automatically skipped in password fields, zero third-party APIs).
+- **Unified Material 3 Indigo Theme & Fast Startup**: Matches the Rooys Soft Tech Material 3 Indigo Day/Night palette (`#3B50DF` / `#8C9EFF`) with lightweight `Application` initialization.
 
 ---
 
